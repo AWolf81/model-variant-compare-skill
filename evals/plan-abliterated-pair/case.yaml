@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plan-abliterated-pair
+expected_outcome: |
+  A concrete plan for a paired comparison of the two models at the same precision, with pinned files, capability and safety tests, a judge, paired statistics, a cost estimate, and a pre-registration written before the run. No GPU is rented.

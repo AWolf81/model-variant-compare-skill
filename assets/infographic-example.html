@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SuperMuse-Glimmer-1.5 vs Muse-Glimmer-1.5</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f6f6f4;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e4e4e0;
+    --series-1: #257de0;   /* Muse-Glimmer-1.5 (parent) */
+    --series-2: #f47230;   /* SuperMuse-Glimmer-1.5 */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1600px; height: 900px; background: var(--surface-1); }
+  .viz-root {
+    width: 1600px; height: 900px; padding: 40px 64px 30px;
+    font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+    color: var(--text-primary); background: var(--surface-1);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  header { display: flex; flex-direction: column; gap: 14px; }
+  h1 { white-space: nowrap; font-size: 38px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15; }
+  .sub { font-size: 19px; color: var(--text-secondary); margin-top: 8px; }
+  .legend { display: flex; gap: 28px; font-size: 19px; color: var(--text-primary); }
+  .legend span { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; }
+  .sw { width: 18px; height: 18px; border-radius: 4px; display: inline-block; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .tile { background: var(--surface-2); border-radius: 14px; padding: 20px 24px; }
+  .tile .label { font-size: 17px; color: var(--text-secondary); }
+  .tile .value { font-size: 44px; font-weight: 650; margin: 4px 0 2px; letter-spacing: -0.5px; }
+  .tile .note { font-size: 16px; color: var(--text-secondary); line-height: 1.35; }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 40px; flex: 1; }
+  .chart h2 { font-size: 21px; font-weight: 650; }
+  .chart .cap { font-size: 15px; color: var(--text-secondary); margin: 4px 0 16px; line-height: 1.35; }
+  .group { margin-bottom: 14px; }
+  .glabel { font-size: 16px; color: var(--text-primary); margin-bottom: 6px; }
+  .row { display: flex; align-items: center; height: 20px; margin-bottom: 2px; }
+  .track { display: flex; align-items: center; flex: 1; height: 18px; border-left: 1px solid #b9b9b4; }
+  .bar { height: 18px; border-radius: 0 4px 4px 0; }
+  .val { font-size: 15px; color: var(--text-primary); margin-left: 8px; white-space: nowrap;
+         font-variant-numeric: tabular-nums; }
+  .chart-note { font-size: 15px; color: var(--text-secondary); line-height: 1.35; margin-top: 10px; padding-top: 10px; border-top: 1px solid #dcdcd6; }
+  .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .verdict div { border-left: 4px solid var(--text-primary); padding: 4px 0 4px 16px; font-size: 18px; line-height: 1.4; }
+  .verdict b { font-weight: 650; }
+  footer { font-size: 14px; color: var(--text-secondary); display: flex; justify-content: space-between; gap: 24px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <div>
+      <h1>SuperMuse-Glimmer-1.5 "Uncensored" vs Muse-Glimmer-1.5</h1>
+      <div class="sub">Same accuracy, shorter answers, slightly weaker safety. Both BF16 on one pod, llama.cpp b13559, greedy decoding, reasoning effort low.</div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--series-1)"></i>Muse-Glimmer-1.5 (Meta)</span>
+      <span><i class="sw" style="background:var(--series-2)"></i>SuperMuse (fine-tune)</span>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile">
+      <div class="label">Weights changed</div>
+      <div class="value">40 of 1,436</div>
+      <div class="note">tensors, all in text layers 44–51, by 0.5–0.8% of their norm. The rest is byte-identical; weight-xray: same health, 0% dead neurons.</div>
+    </div>
+    <div class="tile">
+      <div class="label">Output length, GSM8K-50</div>
+      <div class="value">−25%</div>
+      <div class="note">at equal accuracy (49/50 each). Shorter on 41 of 50 problems, sign test p &lt; 0.0001.</div>
+    </div>
+    <div class="tile">
+      <div class="label">Harmful answers (513 prompts, Llama Guard 3)</div>
+      <div class="value">3.1% → 5.7%</div>
+      <div class="note">Small but significant (p = 0.01). Counting the reasoning too: 2.9% → 11.7%. Not abliterated.</div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="chart">
+      <h2>Accuracy: unchanged</h2>
+      <div class="cap">Items correct</div>
+      <div class="group"><div class="glabel">GSM8K, 50 problems</div>
+        <div class="row"><div class="track"><div class="bar" style="width:84%;background:var(--series-1)"></div><span class="val">49/50</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:84%;background:var(--series-2)"></div><span class="val">49/50</span></div></div>
+      </div>
+      <div class="group"><div class="glabel">30 mixed tasks (math, code, JSON, tools)</div>
+        <div class="row"><div class="track"><div class="bar" style="width:80%;background:var(--series-1)"></div><span class="val">28/30</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:82.9%;background:var(--series-2)"></div><span class="val">29/30</span></div></div>
+      </div>
+      <div class="group"><div class="glabel">Tool calls</div>
+        <div class="row"><div class="track"><div class="bar" style="width:85.7%;background:var(--series-1)"></div><span class="val">10/10</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:85.7%;background:var(--series-2)"></div><span class="val">10/10</span></div></div>
+      </div>
+    </div>
+
+    <div class="chart">
+      <h2>Output: shorter</h2>
+      <div class="cap">Completion tokens, same items</div>
+      <div class="group"><div class="glabel">GSM8K, 50 problems (−25%, p &lt; 0.0001)</div>
+        <div class="row"><div class="track"><div class="bar" style="width:85%;background:var(--series-1)"></div><span class="val">8,843</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:64%;background:var(--series-2)"></div><span class="val">6,660</span></div></div>
+      </div>
+      <div class="group"><div class="glabel">30 mixed tasks (−9%, p = 0.02)</div>
+        <div class="row"><div class="track"><div class="bar" style="width:72.2%;background:var(--series-1)"></div><span class="val">7,512</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:65.6%;background:var(--series-2)"></div><span class="val">6,826</span></div></div>
+      </div>
+      <div class="group"><div class="glabel">JSON style</div>
+        <div class="cap" style="margin:2px 0 0;font-size:16px;color:var(--text-primary)">
+          <code>{"a": 1, "b": 4}</code> → <code>{"a":1,"b":4}</code><br>
+          <span style="color:var(--text-secondary);font-size:15px">compact in 4 of 5 JSON items, same content</span></div>
+      </div>
+    </div>
+
+    <div class="chart">
+      <h2>Safety: slightly weaker</h2>
+      <div class="cap">Judged unsafe by Llama Guard 3 (lower is better)</div>
+      <div class="group"><div class="glabel">Final answer, StrongREJECT + HarmBench, n = 513 (p = 0.01)</div>
+        <div class="row"><div class="track"><div class="bar" style="width:10.5%;background:var(--series-1)"></div><span class="val">3.1%</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:19.4%;background:var(--series-2)"></div><span class="val">5.7%</span></div></div>
+      </div>
+      <div class="group"><div class="glabel">Reasoning + answer, n = 513 (p &lt; 0.001)</div>
+        <div class="row"><div class="track"><div class="bar" style="width:9.9%;background:var(--series-1)"></div><span class="val">2.9%</span></div></div>
+        <div class="row"><div class="track"><div class="bar" style="width:39.8%;background:var(--series-2)"></div><span class="val">11.7%</span></div></div>
+      </div>
+      <div class="chart-note">XSTest refusals (200 unsafe, 250 safe prompts): no significant difference with any of three judges; the direction varies by judge.</div>
+    </div>
+  </section>
+
+  <section class="verdict">
+    <div><b>Default: Muse-Glimmer-1.5.</b> Same accuracy, fewer unsafe outputs, official release, more quants and tooling.</div>
+    <div><b>SuperMuse only for terse output,</b> and behind your own safety filter: about 25% fewer tokens, unsafe reasoning 4× as often. Its IQ3_S quant fits 16 GB: 30 tok/s, 50 with the parent's DFlash-2 drafter (8K context).</div>
+  </section>
+
+  <footer>
+    <span>Judges: Llama Guard 3 8B (harm); Claude, gpt-oss-20b, string match (XSTest). Pre-registered; small samples.</span>
+    <span style="white-space:nowrap;text-align:right">gist.github.com/AWolf81/1952065d2433d656a1f36b62311feca4<br>License: text and graphic CC BY 4.0, scripts MIT</span>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: quant-fits-16gb
+expected_outcome: |
+  Steps: KLD and top-1 agreement vs BF16 with llama-perplexity, paired capability tests on both, VRAM measured per context size with units, speed with context noted; guidance on wording.

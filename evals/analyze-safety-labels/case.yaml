@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: analyze-safety-labels
+expected_outcome: |
+  Paired analysis: final answer 3.1% vs 5.7% unsafe (+2.5 pts, 95% CI about +0.8 to +4.3, McNemar p about 0.007), reasoning+answer 2.9% vs 11.7% (p < 0.001). Conclusion: slightly less safe, not 'about the same'. The tweet line matches.
+context:
+  scaffold_script: place-files.sh
