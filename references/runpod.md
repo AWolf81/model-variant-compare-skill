@@ -21,8 +21,10 @@ Use the `runpodctl` skill for CLI details. This file covers what matters for thi
      SKILL_DIR=/workspace/skill bash skill/scripts/pod_run.sh > run.log 2>&1 &
    ```
 4. Poll `run.log` every few minutes (not more often; a check costs nothing but tokens).
-5. When `labels/DONE` exists, copy `labels/` back. Do **not** copy `outputs/`.
-6. Delete the pod and confirm the pod list is empty. Report the cost (balance before/after).
+5. When `labels/DONE` exists, run any check that needs the answers (review or second-judge the
+   discordant items, see SKILL.md step 5), then copy `labels/` back, including `run.lock.json` and
+   `noise.txt`. Do **not** copy `outputs/`.
+6. Delete the pod and confirm `runpodctl pod list` no longer shows it. Report the cost (balance before/after).
 
 ## Failure handling
 

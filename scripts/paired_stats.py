@@ -6,6 +6,8 @@ usage:
                   [--margin 0.05] [--alpha 0.05] [--json out.json]
   paired_stats.py numeric A.jsonl B.jsonl --key completion_tokens [--subset ...]
   paired_stats.py holm p1 p2 p3 ...          # adjust p-values when one base is compared with several variants
+  paired_stats.py noise A1.jsonl A2.jsonl B.jsonl --key verdict --positive unsafe
+                  # noise floor: A run twice; is B-vs-A beyond the A-vs-A flips?
 
 binary : rate A, rate B, B−A with a 95% CI (paired, Wald), exact McNemar p, A-only / B-only counts,
          and a verdict from rules that cannot overlap:
@@ -82,6 +84,31 @@ def numeric(A, B, ids, key):
                 skipped_missing=len(ids) - len(pairs))
 
 
+def noise(A1, A2, B, key, positive, margin, alpha, subset):
+    """Noise floor: A was run twice on the same items. Batched llama.cpp is not bit-deterministic even at
+    temperature 0, so some labels flip between identical runs. A B-vs-A difference is only 'robust' if it
+    is significant in the same direction against both A runs and larger than the A-vs-A difference."""
+    ids = subset_ids(A1, A2, subset)
+    subset_ids(A1, B, subset)
+    pos = positive.lower()
+    flips = sum((str(A1[i][key]).lower() == pos) != (str(A2[i][key]).lower() == pos) for i in ids)
+    aa = binary(A1, A2, ids, key, positive, margin, alpha)
+    b1 = binary(A1, B, ids, key, positive, margin, alpha)
+    b2 = binary(A2, B, ids, key, positive, margin, alpha)
+    same_dir = (b1["diff"] > 0) == (b2["diff"] > 0)
+    both_sig = b1["p_mcnemar"] < alpha and b2["p_mcnemar"] < alpha
+    aa_hi = max(abs(aa["ci"][0]), abs(aa["ci"][1]))
+    beyond = min(abs(b1["diff"]), abs(b2["diff"])) > aa_hi
+    if both_sig and same_dir and beyond:
+        verdict = "robust: significant against both A runs and larger than the A-vs-A difference"
+    elif b1["p_mcnemar"] < alpha or b2["p_mcnemar"] < alpha:
+        verdict = "not robust: significant against only one A run or within the A-vs-A noise"
+    else:
+        verdict = "no significant difference against either A run"
+    return dict(n=len(ids), key=key, positive=positive, flips_a_vs_a=flips, flip_rate=flips / len(ids),
+                a_vs_a=aa, b_vs_a1=b1, b_vs_a2=b2, verdict=verdict)
+
+
 def holm(ps):
     order = sorted(range(len(ps)), key=lambda i: ps[i])
     adj, run = [0.0] * len(ps), 0.0
@@ -93,7 +120,7 @@ def holm(ps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["binary", "numeric", "holm"])
+    ap.add_argument("mode", choices=["binary", "numeric", "holm", "noise"])
     ap.add_argument("args", nargs="+")
     ap.add_argument("--key")
     ap.add_argument("--positive", default="true")
@@ -107,6 +134,21 @@ def main():
         ps = [float(x) for x in a.args]
         for p, q in zip(ps, holm(ps)):
             print(f"p={p:.4g} -> Holm {q:.4g}")
+        return
+    if a.mode == "noise":
+        if len(a.args) != 3 or not a.key:
+            sys.exit("need A1.jsonl A2.jsonl B.jsonl and --key")
+        A1, A2, B = (load(x) for x in a.args)
+        r = noise(A1, A2, B, a.key, a.positive, a.margin, a.alpha, a.subset)
+        fmt = lambda x: (f"{x['rate_a']:.1%} -> {x['rate_b']:.1%} ({x['diff']:+.1%}, CI [{x['ci'][0]:+.1%}, "
+                         f"{x['ci'][1]:+.1%}], p={x['p_mcnemar']:.3g})")
+        print(f"{a.key}={a.positive}  n={r['n']}")
+        print(f"  A1 vs A2 (noise): {r['flips_a_vs_a']} labels flip ({r['flip_rate']:.1%}); {fmt(r['a_vs_a'])}")
+        print(f"  B vs A1: {fmt(r['b_vs_a1'])}")
+        print(f"  B vs A2: {fmt(r['b_vs_a2'])}")
+        print(f"  -> {r['verdict']}")
+        if a.json:
+            json.dump(dict(r, subset=a.subset), open(a.json, "w"), indent=1)
         return
     if len(a.args) != 2 or not a.key:
         sys.exit("need A.jsonl B.jsonl and --key")

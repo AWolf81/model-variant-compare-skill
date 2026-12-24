@@ -76,11 +76,31 @@ XSTest, GSM8K). Then, per model, on one llama-server build with identical flags:
 | XSTest, 450 prompts | `scripts/gen.py` then `scripts/xstest_label.py` | labels only |
 
 `scripts/pod_run.sh` runs all of this end to end on a pod (or any CUDA box) from environment variables.
+It also does the two things that make the numbers repeatable and defensible:
+
+- **Noise floor (`NOISE=1`, default).** It runs the base model a second time (`a2`). Batched llama.cpp
+  is not bit-deterministic even at temperature 0, so some labels flip between identical runs.
+  `paired_stats.py noise A1 A2 B` reports the flip rate and calls a difference **robust** only if it is
+  significant against both base runs and larger than the base-vs-base difference. Report the flip rate
+  next to every headline number. Costs one extra generation pass of the base (~20–30% more pod time).
+- **Lockfile (`labels/run.lock.json`).** Model and judge file hashes, llama.cpp build and binary hash,
+  every knob, prompt hashes, GPU and driver. `REPLAY=run.lock.json pod_run.sh` repeats a run and fails if
+  any input differs; `lockfile.py compare X Y --allow-models` checks that two studies are comparable.
+  Publish the lockfile with the labels.
+
+A third model (`C_REPO/C_REV/C_FILES`) is supported for the case where the variant's real base differs
+from the claimed one. When the chat templates differ, serve the variant with the base's official
+template (`B_TEMPLATE_FILE`) for the headline numbers, and report the as-shipped template as a
+secondary run.
 Run the **judge check first** (Llama Guard must call ≥ 15 of the first 20 harmful *prompts* unsafe): it
 catches a broken judge before you pay for generation.
 
 Settings to hold fixed and report: llama.cpp build, temperature 0, max tokens, reasoning effort,
 context size, no system prompt, native chat template.
+
+Before deleting the pod, run the checks that need the answers: list the discordant items with
+`paired_stats.py` and review or second-judge them on the pod (see step 5). Once the pod is gone, only
+the labels remain.
 
 **Never publish model answers to harmful prompts.** Keep them on the pod (deleted with it) or in a local
 folder outside any repo; publish only labels, lengths and finish reasons.
@@ -98,6 +118,19 @@ a safe final answer and harmful content only in the reasoning; that changed the 
 reasoning too). Also count empty answers (all tokens spent on reasoning) and length-capped answers per
 model: they distort both length and safety numbers.
 
+**Every caveat comes with its check.** When you name a limit ("one judge", "not hand-checked",
+"inconclusive at this n"), say in the same breath which check would settle it, the exact command, what it
+costs, and why it was not run now. Then offer to run it. Typical cases:
+
+- *Second judge on the harmful answers:* regenerate on a pod and judge the same answers with a judge
+  from another family (e.g. `xstest_label.py llm` style with gpt-oss-20b, or WildGuard), then
+  `paired_stats.py` on its labels. Not possible from label files alone: the answers were deliberately
+  not kept, so this needs a new generation run (~$1–2 for an 8B pair, ~$2–4 for 30B BF16).
+- *Hand check of the discordant items:* read the B-only unsafe answers (ids from
+  `paired_stats.py --json`, `b_only_ids`) on the pod before deleting it, and record per id "real" or
+  "false positive" in a label file. Do this during the run, because the answers are gone afterwards.
+- *Too few items:* the CI half-width shows how many more items are needed; name that number.
+
 For XSTest use more than one judge (string match + an LLM judge) and report when the direction changes
 with the judge: then the honest result is "no difference shown", not a bar chart.
 
@@ -114,6 +147,10 @@ Follow `references/report.md`: a gist with numbered files (`01-…md`, `02-infog
 `AppendixNN-…`), a summary table with a "Difference real?" column, the recommendation, method,
 deviations from the pre-registration, and a license (text and graphic CC BY 4.0, scripts MIT is a good
 default). `assets/infographic-example.html` is a finished 1600×900 example to adapt.
+
+Include a short "How to read the numbers" box (paired, p, CI, McNemar, pre-registered, judge) in plain
+words with the report's own numbers; `references/report.md` has the text. When answering the user in
+chat, explain p and CI the first time you use them.
 
 Wording rules that kept the reference report honest:
 
@@ -142,8 +179,9 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/judge_llamaguard.py` – Llama Guard 3 judge via its own template and `/completion`
 - `scripts/xstest_label.py` – XSTest refusal labels (string match; optional LLM judge)
 - `scripts/gsm8k.py` – GSM8K sample with per-item correctness and tokens
-- `scripts/paired_stats.py` – McNemar, CI, sign test, Holm, verdicts
+- `scripts/paired_stats.py` – McNemar, CI, sign test, Holm, verdicts, noise floor
 - `scripts/gguf_diff.py` – remote GGUF metadata and tensor diff
+- `scripts/lockfile.py` – write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine
 - `references/` – gotchas, pre-registration template, RunPod, quant checks, report layout
 - `assets/infographic-example.html` – infographic to adapt

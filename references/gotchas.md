@@ -36,9 +36,13 @@
 - **PEP 668:** recent images refuse `pip install` into the system Python; use
   `--break-system-packages --root-user-action=ignore` on a throwaway pod.
 - **The proxy rejects Python's default user agent** (Cloudflare error 1010); send any other `User-Agent`.
-- **Delete the pod when done** and confirm with `runpodctl get pod` (empty list). A safety-net
+- **Delete the pod when done** and confirm with `runpodctl pod list` (empty list). A safety-net
   background delete is capped by the agent's background time limit, so don't rely on it alone.
 - Community stock comes and goes; secure cloud costs more but starts. Note the GPU in the report.
+- **Port 8081 is taken by nginx** in the RunPod PyTorch image; every request to a server there fails.
+  `pod_run.sh` uses 8080.
+- **Pod status lags.** `runpodctl pod list` can show `awaiting_container` while the dashboard already says
+  ready; check the pod's own logs or SSH before concluding it is stuck.
 
 ## Local GPU
 
@@ -47,6 +51,13 @@
   (Docker Desktop's VM takes 5–7 GB) and lower `-ngl` until it is stable. 0.2 tok/s means swapping.
 - Two 30B BF16 models do not fit a 16 GB card. Run capability tests on matching quants locally only for a
   quick look; do the paired study on a pod at the same precision.
+
+## Repeatability
+
+- **Greedy is not deterministic with parallel slots.** `-np 16` batches requests, and batch layout changes
+  floating-point order, so a rerun at temperature 0 can flip some labels. Measure it (noise floor) rather
+  than assume zero; or use `-np 1` for a small, slow, deterministic check.
+- **Pin the build.** A source build of llama.cpp HEAD cannot be repeated; use a release tag.
 
 ## Statistics and wording
 
