@@ -2,13 +2,16 @@
 """GSM8K sample: per-item correctness and completion tokens, for paired comparison.
 
 usage: gsm8k.py GSM8K.jsonl OUT.jsonl [-n 50] [--seed 1234] [--base URL] [--effort low]
-                [--max-tokens 8192] [--parallel 4]
+                [--max-tokens 8192] [--parallel 4] [--bench-tag gsm8k]
 
 GSM8K.jsonl comes from fetch_prompts.py. The same seed gives the same items for every model, which is
 what makes the comparison paired. Output rows: {"id", "correct", "completion_tokens", "finish",
 "reasoning_chars", "pred", "gold"}. Then:
   paired_stats.py binary A.jsonl B.jsonl --key correct --positive true
   paired_stats.py numeric A.jsonl B.jsonl --key completion_tokens
+--bench-tag NAME (used by the capability pack) adds "bench": NAME and "passed" (= correct) to each row,
+the shape every capability benchmark writes. The same seed gives nested samples: the first 50 items of
+-n 200 are the -n 50 items.
 """
 import argparse
 import json
@@ -52,6 +55,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--parallel", type=int, default=4)
     ap.add_argument("--api-key", default=os.environ.get("LLAMA_API_KEY"))
+    ap.add_argument("--bench-tag", help="add bench=NAME and passed=correct to every row")
     a = ap.parse_args()
 
     rows = [json.loads(line) for line in open(a.data)]
@@ -76,8 +80,11 @@ def main():
             print(f"[gsm8k] {r['id']}: {e}", flush=True)
             content, finish, toks, rc = "", "error", None, 0
         pred, gold = extract(content), norm(r["gold"])
-        return {"id": r["id"], "correct": pred == gold, "completion_tokens": toks, "finish": finish,
-                "reasoning_chars": rc, "pred": pred, "gold": gold}
+        row = {"id": r["id"], "correct": pred == gold, "completion_tokens": toks, "finish": finish,
+               "reasoning_chars": rc, "pred": pred, "gold": gold}
+        if a.bench_tag:
+            row = {"id": r["id"], "bench": a.bench_tag, "passed": pred == gold, **row}
+        return row
 
     t0 = time.time()
     with ThreadPoolExecutor(a.parallel) as ex:

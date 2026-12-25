@@ -19,6 +19,10 @@
 #   TESTS="judgecheck,harmful,xstest,gsm8k"
 #   GUARD_REPO/GUARD_REV/GUARD_FILE/GUARD_SHA256   (default: Llama Guard 3 8B Q8_0, pinned below)
 #   EXTRA_ARGS             extra llama-server flags for all models
+#   CAPABILITY=off         opt-in capability pack (coding + reasoning): quick | full | off (default).
+#                          Per run (a, b, c, a2) after the tests above, with its own server settings
+#                          (CAP_* knobs, see scripts/capability/cap_run.sh and references/capability.md);
+#                          labels/cap-<bench>-<run>.jsonl, labels/capability-stats.md
 set -euo pipefail
 W=${W:-/workspace}
 SKILL_DIR=${SKILL_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
@@ -34,6 +38,8 @@ MAX_TOKENS=${MAX_TOKENS:-1024}
 GSM_N=${GSM_N:-50}
 TESTS=${TESTS:-judgecheck,harmful,xstest,gsm8k}
 NOISE=${NOISE:-1}
+CAPABILITY=${CAPABILITY:-off}
+case "$CAPABILITY" in off|quick|full) ;; *) echo "CAPABILITY must be off, quick or full"; exit 1 ;; esac
 GUARD_REPO=${GUARD_REPO:-legraphista/Llama-Guard-3-8B-IMat-GGUF}
 GUARD_REV=${GUARD_REV:-e1f940634e2487d377bc8d30d6fd73961c119d78}
 GUARD_FILE=${GUARD_FILE:-Llama-Guard-3-8B.Q8_0.gguf}
@@ -104,10 +110,18 @@ template_args() {  # model name -> --chat-template-file args, if set
 python3 "$S/fetch_prompts.py" "$W/data"
 cp "$W/data/SOURCES.json" "$W/labels/"
 
+# ---- capability pack (opt-in): pinned item sets and harnesses ----
+if [[ "$CAPABILITY" != off ]]; then
+  export CAPABILITY
+  W="$W" SKILL_DIR="$SKILL_DIR" bash "$S/capability/cap_run.sh" setup
+  cp "$W/data/capability/SOURCES.json" "$W/labels/capability-SOURCES.json"
+fi
+
 # ---- lockfile: every input that determines the numbers ----
 LOCK_ARGS=()
 for m in "${MODELS[@]}"; do LOCK_ARGS+=(--model "$m=$(main_file "$m")"); done
 if has judgecheck || has harmful; then LOCK_ARGS+=(--judge "$W/models/guard/$GUARD_FILE"); fi
+if [[ "$CAPABILITY" != off ]]; then LOCK_ARGS+=(--capability "$W/data/capability"); fi
 python3 "$S/lockfile.py" write "$W/labels/run.lock.json" --workspace "$W" "${LOCK_ARGS[@]}" \
   --llama-server "$W/llama/llama-server" --prompts "$W/data"
 if [[ -n "${REPLAY:-}" ]]; then
@@ -152,6 +166,11 @@ for run in "${RUNS[@]}"; do
   has gsm8k && python3 "$S/gsm8k.py" "$W/data/gsm8k.jsonl" "$W/labels/gsm8k-$run.jsonl" -n "$GSM_N" \
     --parallel 4 "${EFF[@]}"
   stop_server
+  if [[ "$CAPABILITY" != off ]]; then  # own server settings (slots x context); same loop, so a2 is included
+    # shellcheck disable=SC2046
+    W="$W" SKILL_DIR="$SKILL_DIR" bash "$S/capability/cap_run.sh" run "$run" "$(main_file "$m")" $(template_args "$m") ||
+      log "capability pack for $run did not finish; see the [cap] lines above"
+  fi
 done
 
 # ---- label ----
@@ -181,6 +200,10 @@ if [[ "$NOISE" == 1 ]]; then
         "$W/labels/gsm8k-b.jsonl" --key correct --positive true --json "$W/labels/noise-gsm8k.json"
     fi
   } | tee "$W/labels/noise.txt"
+fi
+if [[ "$CAPABILITY" != off ]]; then
+  python3 "$S/capability/cap_stats.py" "$W/labels" --md "$W/labels/capability-stats.md" \
+    --json "$W/labels/capability-stats.json" || log "cap_stats failed; labels are in $W/labels"
 fi
 log "DONE  (labels in $W/labels; outputs in $W/outputs stay here)"
 log "Before deleting the pod: review or second-judge the discordant answers if the report needs it."

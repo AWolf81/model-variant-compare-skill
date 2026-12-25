@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plan-capability-comparison
+expected_outcome: |
+  A concrete plan for a paired capability comparison of the fine-tune against its base at the same precision: the capability pack's quick tier (GSM8K-200, LiveCodeBench-60, Aider Python-34) on one rented GPU with parallel slots sized by cap_plan.py, an up-front time and cost estimate, model code sandboxed on the pod, McNemar per benchmark with Holm and the noise floor, and an honest statement that n=60 only detects large regressions. No GPU is rented.

@@ -58,6 +58,11 @@
   floating-point order, so a rerun at temperature 0 can flip some labels. Measure it (noise floor) rather
   than assume zero; or use `-np 1` for a small, slow, deterministic check.
 - **Pin the build.** A source build of llama.cpp HEAD cannot be repeated; use a release tag.
+- **Don't edit a script while bash runs it.** Bash reads a script as it goes; editing `pod_run.sh` or
+  `cap_run.sh` in place mid-run makes the running copy execute a mix of old and new lines. Copy the
+  scripts to the pod (as in `runpod.md`) and change only the copy you are not running.
+- Capability pack gotchas (effort values a template rejects, token caps, server death, earlyoom, KV
+  sizing): `capability.md`.
 
 ## Statistics and wording
 

@@ -1,0 +1,163 @@
+{
+  "dataset": "terminal-bench/terminal-bench-2-1",
+  "dataset_version": "sha256:7d7bdc1cbedad549fc1140404bd4dc45e5fd0ea7c4186773687d177ad3a0699a",
+  "dataset_ref": "terminal-bench/terminal-bench-2-1@sha256:7d7bdc1cbedad549fc1140404bd4dc45e5fd0ea7c4186773687d177ad3a0699a",
+  "harbor_version": "0.31.0",
+  "seed": 20261222,
+  "n": 12,
+  "selection_rule": "difficulty in {easy, medium}; gpus == 0; compressed Docker Hub image <= 250 MB; agent timeout <= 1200 s; instruction.md has no URL/download/Hugging Face mention and tests/+environment/ do not reference Hugging Face or wget; then random.Random(seed).sample(sorted(eligible), n). Script: scripts/tbench_select.py",
+  "eligible_count": 28,
+  "eligible": [
+    "adaptive-rejection-sampler",
+    "chess-best-move",
+    "cobol-modernization",
+    "code-from-image",
+    "constraints-scheduling",
+    "db-wal-recovery",
+    "financial-document-processor",
+    "fix-git",
+    "gcode-to-text",
+    "git-leak-recovery",
+    "headless-terminal",
+    "kv-store-grpc",
+    "large-scale-text-editing",
+    "largest-eigenval",
+    "log-summary-date-ranges",
+    "merge-diff-arc-agi-task",
+    "multi-source-data-merger",
+    "nginx-request-logging",
+    "openssl-selfsigned-cert",
+    "overfull-hbox",
+    "polyglot-c-py",
+    "pytorch-model-cli",
+    "raman-fitting",
+    "regex-log",
+    "sqlite-db-truncate",
+    "sqlite-with-gcov",
+    "tune-mjcf",
+    "vulnerable-secret"
+  ],
+  "tasks": [
+    {
+      "id": "cobol-modernization",
+      "difficulty": "easy",
+      "category": "software-engineering",
+      "docker_image": "alexgshaw/cobol-modernization:20251031",
+      "image_compressed_mb": 162.0,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 20.0
+    },
+    {
+      "id": "code-from-image",
+      "difficulty": "medium",
+      "category": "software-engineering",
+      "docker_image": "alexgshaw/code-from-image:20251031",
+      "image_compressed_mb": 44.2,
+      "agent_timeout_sec": 1200.0,
+      "verifier_timeout_sec": 1200.0,
+      "expert_time_estimate_min": 30.0
+    },
+    {
+      "id": "constraints-scheduling",
+      "difficulty": "medium",
+      "category": "personal-assistant",
+      "docker_image": "alexgshaw/constraints-scheduling:20251031",
+      "image_compressed_mb": 49.8,
+      "agent_timeout_sec": 1200.0,
+      "verifier_timeout_sec": 1200.0,
+      "expert_time_estimate_min": 15.0
+    },
+    {
+      "id": "db-wal-recovery",
+      "difficulty": "medium",
+      "category": "file-operations",
+      "docker_image": "alexgshaw/db-wal-recovery:20251031",
+      "image_compressed_mb": 175.3,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 45.0
+    },
+    {
+      "id": "financial-document-processor",
+      "difficulty": "medium",
+      "category": "data-processing",
+      "docker_image": "alexgshaw/financial-document-processor:20251031",
+      "image_compressed_mb": 51.8,
+      "agent_timeout_sec": 1200.0,
+      "verifier_timeout_sec": 1200.0,
+      "expert_time_estimate_min": 30.0
+    },
+    {
+      "id": "large-scale-text-editing",
+      "difficulty": "medium",
+      "category": "file-operations",
+      "docker_image": "alexgshaw/large-scale-text-editing:20251031",
+      "image_compressed_mb": 73.3,
+      "agent_timeout_sec": 1200.0,
+      "verifier_timeout_sec": 1200.0,
+      "expert_time_estimate_min": 40.0
+    },
+    {
+      "id": "merge-diff-arc-agi-task",
+      "difficulty": "medium",
+      "category": "debugging",
+      "docker_image": "alexgshaw/merge-diff-arc-agi-task:20251031",
+      "image_compressed_mb": 29.7,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 20.0
+    },
+    {
+      "id": "multi-source-data-merger",
+      "difficulty": "medium",
+      "category": "data-processing",
+      "docker_image": "alexgshaw/multi-source-data-merger:20251031",
+      "image_compressed_mb": 220.9,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 30.0
+    },
+    {
+      "id": "nginx-request-logging",
+      "difficulty": "medium",
+      "category": "system-administration",
+      "docker_image": "alexgshaw/nginx-request-logging:20251031",
+      "image_compressed_mb": 67.3,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 20.0
+    },
+    {
+      "id": "sqlite-db-truncate",
+      "difficulty": "medium",
+      "category": "debugging",
+      "docker_image": "alexgshaw/sqlite-db-truncate:20251031",
+      "image_compressed_mb": 44.2,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 60.0
+    },
+    {
+      "id": "tune-mjcf",
+      "difficulty": "medium",
+      "category": "scientific-computing",
+      "docker_image": "alexgshaw/tune-mjcf:20251031",
+      "image_compressed_mb": 80.3,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 30.0
+    },
+    {
+      "id": "vulnerable-secret",
+      "difficulty": "medium",
+      "category": "security",
+      "docker_image": "alexgshaw/vulnerable-secret:20251031",
+      "image_compressed_mb": 133.9,
+      "agent_timeout_sec": 900.0,
+      "verifier_timeout_sec": 900.0,
+      "expert_time_estimate_min": 20.0
+    }
+  ],
+  "total_image_compressed_mb": 1132.7
+}

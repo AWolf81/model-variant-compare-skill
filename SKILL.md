@@ -18,7 +18,8 @@ Settle before spending money:
 - **Models:** base repo + variant repo, exact files, and **the same precision for both** (BF16 vs BF16,
   or the same quant type). Comparing a Q4 variant to a BF16 base measures quantization, not the fine-tune.
 - **Which tests:** default set = capability (GSM8K-50), output length, harmful requests (StrongREJECT +
-  HarmBench, 513 prompts), refusal calibration (XSTest). Add quant checks only for quants.
+  HarmBench, 513 prompts), refusal calibration (XSTest). Add quant checks only for quants. If the
+  question is "did the fine-tune hurt coding or reasoning?", add the capability pack (step 4b).
 - **Where:** local GPU if both models fit in VRAM, else RunPod (`references/runpod.md`). Estimate the cost
   first; a 30B BF16 pair with the full default set took about 40 minutes on one 96 GB GPU (~$2).
 - **Output:** gist + infographic + post lines (default), or just a verdict.
@@ -97,6 +98,16 @@ catches a broken judge before you pay for generation.
 
 Settings to hold fixed and report: llama.cpp build, temperature 0, max tokens, reasoning effort,
 context size, no system prompt, native chat template.
+
+### 4b. Optional: capability pack (coding and reasoning)
+
+`CAPABILITY=quick` on `pod_run.sh` adds GSM8K-200, LiveCodeBench v6 (60) and Aider Polyglot Python
+(34) per run, including the noise-floor run, as pass/fail labels (`labels/cap-*.jsonl`) with McNemar
+per benchmark, Holm across them, and `labels/capability-stats.md`; `full` adds more items and
+Terminal-Bench (local Docker only). Model-written code is sandboxed (Docker locally; on pods a process
+sandbox without secrets in reach). Before renting, run `scripts/capability/cap_plan.py` on the GGUF
+URL for slots, hours and cost, and tell the user. It only detects large regressions (about ±15 points
+on 60 items); read `references/capability.md` for tiers, sandboxing, power and gotchas first.
 
 Before deleting the pod, run the checks that need the answers: list the discordant items with
 `paired_stats.py` and review or second-judge them on the pod (see step 5). Once the pod is gone, only
@@ -194,5 +205,11 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/lockfile.py` – write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine
 - `scripts/make_gist.py` – builds the streamlined gist folder, checks labels carry no text
-- `references/` – gotchas, pre-registration template, RunPod, quant checks, report layout
+- `scripts/capability/` – optional capability pack: `cap_plan.py` (slots, time, cost), `cap_run.sh`
+  (setup + per-run orchestration), `lcb.py`/`lcb_select.py`/`lcb_sandbox.py` (LiveCodeBench),
+  `aider_bench.sh`/`aider_labels.py`/`aider_bench_entry.py` (Aider Polyglot), `tbench.sh`/`tbench_labels.py`
+  (Terminal-Bench, local only), `sandbox.py` (process sandbox for pods), `cap_stats.py` (McNemar, Holm,
+  noise floor, MDE)
+- `assets/capability/` – pinned item sets and harness versions (LCB, Aider, TBench) and the Aider image
+- `references/` – gotchas, pre-registration template, RunPod, quant checks, report layout, capability pack
 - `assets/infographic-example.html` – infographic to adapt

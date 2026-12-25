@@ -9,6 +9,8 @@ Use the `runpodctl` skill for CLI details. This file covers what matters for thi
 - Reference run (30B BF16 pair + Llama Guard 3, 513 harmful + judge check, secure cloud RTX PRO 6000 at
   $2.69/h): about 40 minutes, $1.70. Add ~10 minutes for XSTest and GSM8K-50.
 - Check the balance first and tell the user the estimate before creating the pod.
+- Capability pack (`CAPABILITY=quick`): estimate with `scripts/capability/cap_plan.py <gguf url> --price ..`
+  (slots that fit, hours, cost); see `capability.md`. Terminal-Bench needs Docker and does not run on pods.
 
 ## Steps
 
