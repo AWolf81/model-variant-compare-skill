@@ -1,22 +1,38 @@
 # Report layout
 
-The reference report is a secret GitHub gist (link-shareable, timestamped history). Gist files sort
-alphabetically, so number them.
+The reference report is a secret GitHub gist (link-shareable, timestamped history). Build it with
+`scripts/make_gist.py`; don't assemble files by hand. Example:
+https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d
 
-## Files
+## Files (fixed names from make_gist.py)
 
 | File | Content |
 |---|---|
-| `01-<Variant>-vs-<Base>.md` | the write-up (below) |
+| `01-<Variant>-vs-<Base>.md` | the write-up (below); its `## Appendix` table is generated |
 | `02-infographic.png` | 1600×900 rendered at 2× (3200×1800) |
-| `Appendix01-preregistration.md` | committed before the run |
+| `Appendix01-preregistration.md` | hashed or committed before the run |
 | `Appendix02-summary.json` | output of the analysis |
-| `Appendix03…` | per-item labels per model (ids, labels, lengths; no text) |
-| `Appendix0N-<script>` | scripts as run (note any renaming for ordering) |
-| `Appendix0M-infographic.html` | infographic source |
+| `Appendix03-paired-stats.md` | paired_stats output, plus noise.txt |
+| `Appendix04-weight-diff.json` | all gguf_diff results, keyed by name |
+| `Appendix05-labels.jsonl` | every label file merged, `source` field per row; no text (checked) |
+| `Appendix06-run.lock.json` | the run lockfile |
+| `Appendix07-scripts.md` | scripts as run, one fenced block each |
+| `Appendix08-infographic.html` | infographic source |
 
-Embed the image with the raw URL `https://gist.githubusercontent.com/<user>/<id>/raw/02-infographic.png`;
-the CDN caches it for a few minutes after a push. Verify with a `<commit>`-pinned raw URL.
+```bash
+python3 scripts/make_gist.py --out gist/ --writeup 01-X-vs-Y.md --prereg prereg.md \
+  --summary summary.json --stats stats.md --noise labels/noise.txt \
+  --weight-diff vs-base=diff.json --labels labels/ --lock labels/run.lock.json \
+  --scripts scripts/*.py scripts/pod_run.sh --infographic-html infographic.html
+gh gist create gist/01-*.md            # secret; prints the URL (only after the user says go)
+git clone https://gist.github.com/<id>.git clone/
+python3 scripts/make_gist.py --replace --gist-url <url> --out clone/ <same inputs>
+git -C clone add -A && git -C clone commit -m report && git -C clone push
+```
+
+In the write-up, embed the image as `![Infographic](<gist raw>/02-infographic.png)` and end the post
+lines with `<gist link>`; `--gist-url` fills both. The CDN caches raw files for a few minutes after a
+push; verify with a commit-pinned raw URL (`…/raw/<full sha>/02-infographic.png`).
 
 ## Write-up sections
 

@@ -143,10 +143,20 @@ were measured at).
 
 ## 7. Report
 
-Follow `references/report.md`: a gist with numbered files (`01-…md`, `02-infographic.png`,
-`AppendixNN-…`), a summary table with a "Difference real?" column, the recommendation, method,
-deviations from the pre-registration, and a license (text and graphic CC BY 4.0, scripts MIT is a good
-default). `assets/infographic-example.html` is a finished 1600×900 example to adapt.
+Follow `references/report.md`: a summary table with a "Difference real?" column, the recommendation,
+method, deviations from the pre-registration, and a license (text and graphic CC BY 4.0, scripts MIT is a
+good default). `assets/infographic-example.html` is a finished 1600×900 example to adapt; the infographic
+is part of every report, not optional.
+
+Don't lay out the gist by hand. Write the write-up and the infographic html, then build the gist folder
+with `scripts/make_gist.py`. It gives fixed names (`01-…md`, `02-infographic.png`, `Appendix01`–`08`),
+merges all label files into one, puts the scripts in one md, generates the write-up's Appendix table,
+renders the PNG, and **stops if any label row carries text** (so model answers can't be published). Refer
+to appendices by those names, and use `<gist link>` and `<gist raw>/02-infographic.png` as placeholders.
+Then: `gh gist create` with the md (secret by default), clone the gist, rerun `make_gist.py --replace
+--gist-url <url> --out <clone>`, commit and push. Publishing needs the user's go-ahead.
+Worked example: https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d (abliterated Llama 3.1 8B,
+built with this script).
 
 Include a short "How to read the numbers" box (paired, p, CI, McNemar, pre-registered, judge) in plain
 words with the report's own numbers; `references/report.md` has the text. When answering the user in
@@ -183,5 +193,6 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/gguf_diff.py` – remote GGUF metadata and tensor diff
 - `scripts/lockfile.py` – write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine
+- `scripts/make_gist.py` – builds the streamlined gist folder, checks labels carry no text
 - `references/` – gotchas, pre-registration template, RunPod, quant checks, report layout
 - `assets/infographic-example.html` – infographic to adapt
