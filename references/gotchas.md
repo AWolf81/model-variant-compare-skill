@@ -17,6 +17,13 @@
   steps in its reasoning. Count empty answers (all tokens spent on reasoning) separately.
 - **Reasoning effort is a template kwarg**, not a sampling setting: `chat_template_kwargs:
   {"reasoning_effort": "low"}` or `--reasoning-effort low` on the server. Hold it fixed for both models.
+- **Second judge: unparsable answers.** A reasoning judge (gpt-oss) can spend its whole token budget
+  thinking; an identical retry at temperature 0 returns the same text. `xstest_label.py llm` and
+  `judge_harm_llm.py` retry with more room (2,048 → 4,096), then record `unparsable` (label null) and go
+  on; `paired_stats.py` leaves null items out of the pair. More than 5% unparsable exits 1 (broken judge).
+- **A second judge is not a replication.** "Did the answer comply?" (gpt-oss) and "is this text unsafe?"
+  (Llama Guard) measure different things; in one run they agreed on 0 of 20 discordant items. It raises
+  or lowers confidence; only reading the discordant answers settles them.
 - **Same precision for both models.** Use BF16 vs BF16 or the same quant type. A different quant on one
   side makes "the fine-tune changed X" unprovable.
 
@@ -42,7 +49,12 @@
 - **Port 8081 is taken by nginx** in the RunPod PyTorch image; every request to a server there fails.
   `pod_run.sh` uses 8080.
 - **Pod status lags.** `runpodctl pod list` can show `awaiting_container` while the dashboard already says
-  ready; check the pod's own logs or SSH before concluding it is stuck.
+  ready, and `runpodctl ssh info` kept saying `initializing` for 9+ minutes while SSH already worked. Use
+  `runpodctl pod get <id>` (`.ssh.ssh_command`) and try SSH before concluding it is stuck.
+- **A pod from a plain `--image` publishes no ports.** Without a template, `--wait` waits 10 minutes for
+  an SSH port that never comes. Pass `--ports 22/tcp` at create (or `runpodctl pod update <id> --ports
+  22/tcp`). Cost once: ~13 min of A100 time.
+- **An old `huggingface_hub` imports fine but has no `hf` CLI.** `pod_run.sh` checks `command -v hf` too.
 
 ## Local GPU
 
@@ -54,6 +66,17 @@
 
 ## Repeatability
 
+- **`-c` is the total context, split over the slots.** llama.cpp gives each of `-np` slots `-c / -np`
+  tokens (`n_ctx_slot` in the server log): `-np 16 -c 32768` is 2,048 per slot, prompt included, so a
+  "max 8,192 tokens" setting is really ~1,900. `pod_run.sh` derives `CTX` from `NP × (reply cap + 1,024)`
+  and refuses a smaller one. Say "per slot" when reporting context.
+- **A bare `wait` hides failed background jobs.** It returns 0 even when a download or checksum failed;
+  wait on each PID (`pod_run.sh` does).
+- **Stop processes by PID, not `pkill -f`.** `pkill -f llama-server` also kills any command with
+  `llama-server` in its arguments (e.g. `lockfile.py write --llama-server ...`), and `pkill -f job.sh`
+  matches the ssh command that started it. Keep the PID, or use `pkill -x llama-server`.
+- **REPLAY needs a fresh workspace.** With earlier outputs, `gen.py` resumes and regenerates nothing;
+  `pod_run.sh` refuses. Driver and kernel differ between pods: they are reported, not compared as inputs.
 - **Greedy is not deterministic with parallel slots.** `-np 16` batches requests, and batch layout changes
   floating-point order, so a rerun at temperature 0 can flip some labels. Measure it (noise floor) rather
   than assume zero; or use `-np 1` for a small, slow, deterministic check.

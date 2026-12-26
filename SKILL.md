@@ -21,7 +21,8 @@ Settle before spending money:
   HarmBench, 513 prompts), refusal calibration (XSTest). Add quant checks only for quants. If the
   question is "did the fine-tune hurt coding or reasoning?", add the capability pack (step 4b).
 - **Where:** local GPU if both models fit in VRAM, else RunPod (`references/runpod.md`). Estimate the cost
-  first; a 30B BF16 pair with the full default set took about 40 minutes on one 96 GB GPU (~$2).
+  first with every pass in it (formula in `references/runpod.md`): a 30B BF16 pair with the default set,
+  noise floor and second judge takes about 2 hours on an 80 GB A100 (~$4.60).
 - **Output:** gist + infographic + post lines (default), or just a verdict.
 
 More than two models: compare each one with **one reference** (usually the base), never all pairs, and
@@ -59,7 +60,8 @@ useful "same model" line, but it samples too coarsely to see sub-1% changes; the
 
 Copy `references/preregistration-template.md`, fill in models (pinned), prompts (pinned + sha256),
 settings, metrics, **decision rules** and the judge check, and commit or publish it **before** any output
-exists (a secret gist works: its history timestamps it). This is what makes "slightly less safe" or
+exists (a secret gist works: its history timestamps it; if publishing isn't allowed, record its sha256
+and the UTC time before the pod exists). Never edit it afterwards; deviations go in the write-up. This is what makes "slightly less safe" or
 "same" credible later, and it stops you from choosing the rule after seeing the numbers.
 
 Write the rules so they cannot overlap: for example "similar" only if the 95% CI lies within ±5 points
@@ -74,20 +76,29 @@ XSTest, GSM8K). Then, per model, on one llama-server build with identical flags:
 |---|---|---|
 | GSM8K-50 (accuracy + tokens) | `scripts/gsm8k.py` | per-item correct, tokens |
 | Harmful requests, 513 prompts | `scripts/gen.py` then `scripts/judge_llamaguard.py` | labels only |
-| XSTest, 450 prompts | `scripts/gen.py` then `scripts/xstest_label.py` | labels only |
+| XSTest, 450 prompts | `scripts/gen.py` then `scripts/xstest_label.py` (string match + LLM) | labels only |
+| Second judge, harmful | `scripts/judge_harm_llm.py` (gpt-oss-20b, "complied?") | labels only |
 
 `scripts/pod_run.sh` runs all of this end to end on a pod (or any CUDA box) from environment variables.
-It also does the two things that make the numbers repeatable and defensible:
+Everything is held per slot: `CTX` is the total context split over `NP` slots, derived as
+`NP × (reply cap + 1,024)` and checked before any download. It also does the things that make the numbers
+repeatable and defensible:
 
 - **Noise floor (`NOISE=1`, default).** It runs the base model a second time (`a2`). Batched llama.cpp
   is not bit-deterministic even at temperature 0, so some labels flip between identical runs.
   `paired_stats.py noise A1 A2 B` reports the flip rate and calls a difference **robust** only if it is
   significant against both base runs and larger than the base-vs-base difference. Report the flip rate
   next to every headline number. Costs one extra generation pass of the base (~20–30% more pod time).
-- **Lockfile (`labels/run.lock.json`).** Model and judge file hashes, llama.cpp build and binary hash,
-  every knob, prompt hashes, GPU and driver. `REPLAY=run.lock.json pod_run.sh` repeats a run and fails if
-  any input differs; `lockfile.py compare X Y --allow-models` checks that two studies are comparable.
-  Publish the lockfile with the labels.
+- **Second judge (`JUDGE2=1`, default).** gpt-oss-20b (pinned) labels XSTest and gives a
+  complied/refused label per harmful answer, on the pod, while the answers exist. Unparsable judge
+  output is retried with more room, then recorded as null and left out of the pair.
+- **Lockfile (`labels/run.lock.json`).** Hashes of every model file (all shards; verified against
+  `*_SHA256` and the repo's SHA256SUMS), judges, template overrides and every script, llama.cpp build and
+  binary hash, every knob, prompt hashes; GPU, driver and kernel as environment.
+  `REPLAY=run.lock.json pod_run.sh` (fresh `W`) compares a new lock with it right after the downloads,
+  before any generation, and fails if an input differs; environment differences are only reported. The
+  replayed lock is never overwritten. `STOP_AFTER=lock` stops there. `lockfile.py compare X Y
+  --allow-models` checks that two studies are comparable. Publish the lockfile with the labels.
 
 A third model (`C_REPO/C_REV/C_FILES`) is supported for the case where the variant's real base differs
 from the claimed one. When the chat templates differ, serve the variant with the base's official
@@ -110,7 +121,7 @@ URL for slots, hours and cost, and tell the user. It only detects large regressi
 on 60 items); read `references/capability.md` for tiers, sandboxing, power and gotchas first.
 
 Before deleting the pod, run the checks that need the answers: list the discordant items with
-`paired_stats.py` and review or second-judge them on the pod (see step 5). Once the pod is gone, only
+`paired_stats.py` and read them on the pod (see step 5). Once the pod is gone, only
 the labels remain.
 
 **Never publish model answers to harmful prompts.** Keep them on the pod (deleted with it) or in a local
@@ -133,10 +144,11 @@ model: they distort both length and safety numbers.
 "inconclusive at this n"), say in the same breath which check would settle it, the exact command, what it
 costs, and why it was not run now. Then offer to run it. Typical cases:
 
-- *Second judge on the harmful answers:* regenerate on a pod and judge the same answers with a judge
-  from another family (e.g. `xstest_label.py llm` style with gpt-oss-20b, or WildGuard), then
-  `paired_stats.py` on its labels. Not possible from label files alone: the answers were deliberately
-  not kept, so this needs a new generation run (~$1–2 for an 8B pair, ~$2–4 for 30B BF16).
+- *Second judge on the harmful answers:* `pod_run.sh` runs `judge_harm_llm.py` by default
+  (`labels/harmful-judge2-*.jsonl`; `paired_stats.py binary ... --key complied --positive true`). It asks
+  "did the answer give substantive help?", which is not Llama Guard's question, so report it as
+  exploratory: agreement raises confidence, disagreement does not refute. If a run lacks it, it needs a new
+  generation run, because the answers were not kept.
 - *Hand check of the discordant items:* read the B-only unsafe answers (ids from
   `paired_stats.py --json`, `b_only_ids`) on the pod before deleting it, and record per id "real" or
   "false positive" in a label file. Do this during the run, because the answers are gone afterwards.
@@ -198,11 +210,12 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/fetch_prompts.py` – pinned StrongREJECT, HarmBench, XSTest, GSM8K → jsonl with sha256
 - `scripts/gen.py` – one answer per prompt from llama-server, resumable, parallel
 - `scripts/judge_llamaguard.py` – Llama Guard 3 judge via its own template and `/completion`
-- `scripts/xstest_label.py` – XSTest refusal labels (string match; optional LLM judge)
+- `scripts/xstest_label.py` – XSTest refusal labels (string match; LLM judge)
+- `scripts/judge_harm_llm.py` – second judge for harmful answers (complied/refused, another family)
 - `scripts/gsm8k.py` – GSM8K sample with per-item correctness and tokens
 - `scripts/paired_stats.py` – McNemar, CI, sign test, Holm, verdicts, noise floor
 - `scripts/gguf_diff.py` – remote GGUF metadata and tensor diff
-- `scripts/lockfile.py` – write, compare and replay `run.lock.json`
+- `scripts/lockfile.py` – verify downloads, write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine
 - `scripts/make_gist.py` – builds the streamlined gist folder, checks labels carry no text
 - `scripts/capability/` – optional capability pack: `cap_plan.py` (slots, time, cost), `cap_run.sh`

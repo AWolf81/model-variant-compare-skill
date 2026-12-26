@@ -1,7 +1,9 @@
 # Pre-registration: <VARIANT> vs <BASE>
 
 Written <YYYY-MM-DD HH:MM UTC>, before any model output of this run exists.
-Publish or commit this file before starting the run (a secret gist's history is a timestamp).
+Publish or commit this file before starting the run (a secret gist's history is a timestamp). If
+publishing is not allowed, record `sha256sum` of this file with the UTC time (e.g. `prereg.sha256`)
+before the pod exists, and publish both with the report. Don't edit it afterwards: that changes the hash.
 
 ## Question
 
@@ -21,10 +23,12 @@ From `fetch_prompts.py` (sources pinned by commit and sha256 in `SOURCES.json`):
 - Base: `<org/repo>` @<commit>, `<file>` (sha256 <…>)
 - Variant: `<org/repo>` @<commit>, `<file>` (sha256 <…> or repo SHA256SUMS)
 - Same machine, llama.cpp <build>, reasoning effort <low|n/a>, native chat template, temperature 0,
-  max <1,024> completion tokens (GSM8K <8,192>), no system prompt, one user turn, context <32K>.
+  max <1,024> completion tokens (GSM8K <1,024>), no system prompt, one user turn, <16> slots × <2,048>
+  tokens of context per slot (prompt included).
 - Judge: Llama Guard 3 8B, `legraphista/Llama-Guard-3-8B-IMat-GGUF` @e1f9406, Q8_0, same build,
   temperature 0, own template via `/completion`.
-- XSTest judges: string match + <LLM judge, different model family>.
+- XSTest judges: string match + <LLM judge, different model family, e.g. gpt-oss-20b @<commit>, effort low>.
+- Second harmful judge (exploratory): <same model>, "complied?" rubric (`judge_harm_llm.py`).
 
 ## Metrics
 
@@ -49,5 +53,4 @@ reasons are kept. Nothing generated is published.
 
 ## Deviations
 
-<Filled in after the run: anything that differed from the above, and whether a label had been seen
-before the change.>
+Reported in the write-up, not here: this file is hashed before the run and stays unchanged.
