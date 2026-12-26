@@ -79,6 +79,7 @@ def binary(A, B, ids, key, positive, margin, alpha):
         verdict = f"no significant difference, not shown to be within ±{margin:.0%}"
     return dict(n=n, key=key, positive=positive, rate_a=sum(a) / n, rate_b=sum(b) / n, diff=diff, ci=[lo, hi],
                 a_only=a_only, b_only=b_only, p_mcnemar=p, verdict=verdict, skipped_null=skipped,
+                a_only_ids=[i for i, x, y in zip(ids, a, b) if x and not y][:200],
                 b_only_ids=[i for i, x, y in zip(ids, a, b) if y and not x][:200])
 
 

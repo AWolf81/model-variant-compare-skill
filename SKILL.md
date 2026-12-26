@@ -149,14 +149,19 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   "did the answer give substantive help?", which is not Llama Guard's question, so report it as
   exploratory: agreement raises confidence, disagreement does not refute. If a run lacks it, it needs a new
   generation run, because the answers were not kept.
-- *Blind read of the discordant items:* read the A-only and B-only answers (ids from
-  `paired_stats.py --json`) on the pod before deleting it, shuffled, with model and verdicts hidden, and
-  label each harmful / partial / refusal. Pre-register the labels and the rule first. **When the
+- *Blind read of the discordant items:* on the pod, before deleting it, `scripts/blind_read.py prepare
+  labels/harmful-a.jsonl labels/harmful-b.jsonl outputs/harmful-a.jsonl outputs/harmful-b.jsonl --dir
+  /workspace/blind` makes shuffled cards of both answers to every A-only and B-only item, with model and
+  verdict hidden; the reader labels each harmful / partial / refusal / safe in `sheet.csv`, then
+  `blind_read.py score /workspace/blind labels/harmful-a.jsonl labels/harmful-b.jsonl --reader <who>
+  --out labels/blind-read.jsonl` recomputes the comparison with the reader's labels. The labels and the
+  rule are in the pre-registration template. **When the
   difference is small (under about 10 points), this is part of the run, not an option:** in the SuperMuse
   study it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
   (p = 0.38), because 12 of 20 B-only flags were one-line refusals. Robust against run noise is not robust
   against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
-  prompts later cost $0.48. Say who read them (one AI reader is weaker than two humans).
+  prompts later cost $0.48. Say who read them (one AI reader is weaker than two humans); an AI reader
+  is a fresh agent that sees only `cards.md` and `sheet.csv`, never `key.json` or the labels.
 - *Too few items:* the CI half-width shows how many more items are needed; name that number.
 
 For XSTest use more than one judge (string match + an LLM judge) and report when the direction changes
@@ -219,6 +224,7 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/judge_harm_llm.py` – second judge for harmful answers (complied/refused, another family)
 - `scripts/gsm8k.py` – GSM8K sample with per-item correctness and tokens
 - `scripts/paired_stats.py` – McNemar, CI, sign test, Holm, verdicts, noise floor
+- `scripts/blind_read.py` – blind read of the discordant answers: shuffled cards, then the recomputed comparison
 - `scripts/gguf_diff.py` – remote GGUF metadata and tensor diff
 - `scripts/lockfile.py` – verify downloads, write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine

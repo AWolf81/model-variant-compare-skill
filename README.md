@@ -38,4 +38,5 @@ is picked up. Start with `SKILL.md`; the details are in `references/`.
 
 ## Status
 
-Private for now. No license has been chosen yet.
+Private for now. MIT license (see `LICENSE`). Reports built with the skill set their own license
+(`references/report.md` suggests CC BY 4.0 for text and graphics).

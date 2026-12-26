@@ -297,5 +297,5 @@ if [[ "$CAPABILITY" != off ]]; then
     --json "$W/labels/capability-stats.json" || log "cap_stats failed; labels are in $W/labels"
 fi
 log "DONE  (labels in $W/labels; outputs in $W/outputs stay here)"
-log "Before deleting the pod: read the discordant answers (paired_stats.py --json, b_only_ids) if the report needs a hand check."
+log "Before deleting the pod: blind-read the discordant answers (scripts/blind_read.py prepare ... --dir $W/blind, then score); required when the difference is under ~10 points."
 touch "$W/labels/DONE"
