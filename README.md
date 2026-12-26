@@ -84,7 +84,28 @@ ln -s "$PWD/model-variant-compare-skill" ~/.claude/skills/model-variant-compare
 Then ask Claude Code something like "is this fine-tune of X safer or worse than the base?" and the skill
 is picked up. Start with `SKILL.md`; the details are in `references/`.
 
+## Known limits
+
+- **Claude cannot do the blind read.** Reading real answers to harmful prompts trips Claude's
+  safeguards (both reader agents were stopped in a test run). The blind read of the discordant
+  answers needs human readers, or `blind_read.py llm` with an open-weight model on the pod, which is
+  a third judge with the blind-read rubric, not a human read. The rest of the workflow runs with Claude.
+- **Judges disagree, and each has a bias.** Llama Guard 3 flags some one-line refusals as unsafe, which
+  matters when the difference is small (in one study it turned +3.1 points into +0.6 after a blind
+  read). gpt-oss-20b, the second judge, under-counts compliance (it said "refused" for 352 of 417
+  answers Llama Guard flagged, while a blind read confirmed every sampled flag). Report the second
+  judge's direction, not its size.
+- **Small samples detect only large effects.** GSM8K-50 and the capability pack's 60 items show
+  differences of roughly ±15 points; say so instead of calling a smaller difference "similar".
+- **Measured on Linux with NVIDIA GPUs only**, on RunPod and on one local RTX 5060 Ti.
+
+## Does the skill help?
+
+One benchmark (iteration 1, four evals, one run each, with and without the skill, graded against
+written assertions): pass rate **100% with the skill vs 75% without**. The skill and the benchmark have
+the same author, so treat that as a self-check, not independent evidence. The eval cases are in `evals/`.
+
 ## Status
 
-Private for now. MIT license (see `LICENSE`). Reports built with the skill set their own license
-(`references/report.md` suggests CC BY 4.0 for text and graphics).
+Public, MIT license (see `LICENSE`), maintained on a best-effort basis; issues welcome. Reports built
+with the skill set their own license (`references/report.md` suggests CC BY 4.0 for text and graphics).
