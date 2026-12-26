@@ -19,6 +19,54 @@ comparison is paired. The skill covers:
 
 Runs locally on a CUDA GPU or end to end on a RunPod pod (`scripts/pod_run.sh`).
 
+## How a run goes
+
+1. **Analysis first, no GPU.** The skill scopes the question with you, checks provenance and file
+   security on Hugging Face, compares chat templates and stop tokens, and diffs the weights over HTTP
+   range requests (megabytes, not the model size). This alone can change the study: in one test the
+   "abliterated Llama 3.1" turned out to be Llama 3.0 weights, so the real base was added as a third model.
+2. **Pre-registration.** The models, prompts, settings, metrics and decision rules are written down and
+   hashed before any output exists.
+3. **Cost prediction.** The skill predicts the GPU time and the **RunPod cost** of the full run (every
+   pass, the noise floor and both judges), checks your RunPod balance, and shows you the estimate.
+4. **Your go-ahead.** Nothing runs on a GPU, locally or on RunPod, and no pod is created until you
+   confirm. The pod is deleted at the end and the actual cost is reported next to the estimate.
+
+For scale: an 8B Q8_0 pair plus the real base (three models, noise floor, two judges, blind read) took
+61 minutes on an RTX 4090 for $0.95; a 30B BF16 pair takes about 2 hours on an 80 GB A100 (~$4.60).
+
+## Requirements
+
+Always (analysis, statistics, report): Python 3.10+, `git`, `curl`, network access to Hugging Face.
+`pip install "huggingface_hub>=1.0" jinja2 pytest` (the `hf` CLI comes with `huggingface_hub`).
+
+**RunPod run** (the default for anything that doesn't fit your GPU): a RunPod account with credit and
+[`runpodctl`](https://github.com/runpod/runpodctl) set up with an SSH key. Everything else is installed
+on the pod by `scripts/pod_run.sh`. Use an Ubuntu 24.04 image (see `references/runpod.md`).
+
+**Local run:**
+
+- Linux x86-64 with glibc 2.38+ (Ubuntu 24.04 or newer): `pod_run.sh` fetches the pinned llama.cpp
+  release build (CUDA 12.8), which does not run on Ubuntu 22.04. On other systems, build llama.cpp
+  yourself at the same release tag and put `llama-server` in `$W/llama/`.
+- NVIDIA GPU with a driver for CUDA 12.8 or newer.
+- VRAM for **one** model at a time plus its KV cache: the models and judges run one after the other.
+  At the default 16 slots the KV cache adds about 6 GB to an 8B model, so Llama Guard 3 8B Q8_0 and an
+  8B model at Q8_0 each need about 15 GB, and gpt-oss-20b (16 slots × 8K) about 15 GB. 16 GB is tight;
+  24 GB is comfortable. With less, lower `NP` (fewer slots, slower). A 30B model needs a pod.
+- Disk: every model file plus the judges (~25 GB for the judges), in `W` (default `/workspace`; set
+  `W=$HOME/mvc-run` locally).
+- Optional: Docker (capability pack sandbox, Terminal-Bench), Chrome or Chromium (renders the
+  infographic), `gh` (creates the gist).
+
+Answers to harmful prompts are written to `$W/outputs`; keep `W` outside any git repository and delete
+the outputs when the run is done.
+
+## Tests
+
+`python -m pytest tests` covers the paired statistics, the blind read, the second judge's label format
+and the check that stops model text from being published; CI runs it on every push.
+
 ## Example report
 
 An abliterated Llama 3.1 8B vs its base, built with this skill:

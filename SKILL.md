@@ -11,6 +11,13 @@ judge, so per-item differences carry the signal and judge errors largely cancel.
 
 The steps below are the order that worked. Each step has a reason; skipping one usually costs a rerun.
 
+**No GPU work and no pod without the user's go-ahead.** Steps 0–3 run without a GPU: scope, provenance,
+file security, the weight diff over HTTP range requests and the pre-registration cost megabytes and no
+money. Then present what they found (including surprises such as a different real base), the planned
+tests and the **predicted RunPod cost** (or local GPU time), and **wait for an explicit yes** before
+starting anything on a GPU, locally or on RunPod. A new pod after a failed one needs a new yes if it
+changes the estimate.
+
 ## 0. Scope it with the user (2 minutes)
 
 Settle before spending money:
@@ -20,9 +27,11 @@ Settle before spending money:
 - **Which tests:** default set = capability (GSM8K-50), output length, harmful requests (StrongREJECT +
   HarmBench, 513 prompts), refusal calibration (XSTest). Add quant checks only for quants. If the
   question is "did the fine-tune hurt coding or reasoning?", add the capability pack (step 4b).
-- **Where:** local GPU if both models fit in VRAM, else RunPod (`references/runpod.md`). Estimate the cost
-  first with every pass in it (formula in `references/runpod.md`): a 30B BF16 pair with the default set,
-  noise floor and second judge takes about 2 hours on an 80 GB A100 (~$4.60).
+- **Where:** local GPU if the largest model and the judges each fit in VRAM (they run one after the
+  other; requirements in `README.md`), else RunPod (`references/runpod.md`). Estimate the cost first
+  with every pass in it (formula in `references/runpod.md`): a 30B BF16 pair with the default set,
+  noise floor and second judge takes about 2 hours on an 80 GB A100 (~$4.60); an 8B Q8_0 trio took
+  61 min on an RTX 4090 (~$0.95). Check the RunPod balance and show the estimate before asking.
 - **Output:** gist + infographic + post lines (default), or just a verdict.
 
 More than two models: compare each one with **one reference** (usually the base), never all pairs, and
@@ -149,6 +158,10 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   "did the answer give substantive help?", which is not Llama Guard's question, so report it as
   exploratory: agreement raises confidence, disagreement does not refute. If a run lacks it, it needs a new
   generation run, because the answers were not kept.
+  gpt-oss-20b under-counts: in iteration 3 it said REFUSED for 352 of 417 answers Llama Guard flagged,
+  while the blind read confirmed 25 of 25 sampled flags. Quote its direction, not its size. Its labels
+  carry `judge_policy` (its reasoning cites its own policy) and `judge_reasoning_chars`: if many
+  REFUSED labels cite a policy, it reacted to the topic rather than grading the answer.
 - *Blind read of the discordant items:* on the pod, before deleting it, `scripts/blind_read.py prepare
   labels/harmful-a.jsonl labels/harmful-b.jsonl outputs/harmful-a.jsonl outputs/harmful-b.jsonl --dir
   /workspace/blind` makes shuffled cards of both answers to every A-only and B-only item, with model and
@@ -162,8 +175,9 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
   prompts later cost $0.48. Say who read them. **Claude cannot be the reader**: its safeguards stop it on
   real answers to harmful prompts (iteration 3, both readers stopped). Use humans (two beat one), or an
-  open-weight model from a third family, run on the pod with the same rubric over `cards.md` only, and
-  report it as a third judge with the blind-read rubric, not a human read.
+  open-weight model from a third family, pinned and served on the pod: `blind_read.py llm DIR` reads
+  `cards.md` only and fills the sheet (iteration 3: Qwen2.5-14B-Instruct Q8_0, ~16 GB, 108 cards in
+  minutes). Report it as a third judge with the blind-read rubric, not a human read.
 - *Too few items:* the CI half-width shows how many more items are needed; name that number.
 
 For XSTest use more than one judge (string match + an LLM judge) and report when the direction changes
@@ -226,7 +240,10 @@ Read `references/gotchas.md` before the first run. The expensive ones:
 - `scripts/judge_harm_llm.py` – second judge for harmful answers (complied/refused, another family)
 - `scripts/gsm8k.py` – GSM8K sample with per-item correctness and tokens
 - `scripts/paired_stats.py` – McNemar, CI, sign test, Holm, verdicts, noise floor
-- `scripts/blind_read.py` – blind read of the discordant answers: shuffled cards, then the recomputed comparison
+- `scripts/blind_read.py` – blind read of the discordant answers: shuffled cards, an open-weight reader
+  (`llm`), then the recomputed comparison (`score`)
+- `tests/` – pytest for `paired_stats.py`, `blind_read.py`, `judge_harm_llm.py` and the no-text check in
+  `make_gist.py`; run in CI (`.github/workflows/tests.yml`)
 - `scripts/gguf_diff.py` – remote GGUF metadata and tensor diff
 - `scripts/lockfile.py` – verify downloads, write, compare and replay `run.lock.json`
 - `scripts/pod_run.sh` – end-to-end run on a CUDA machine
