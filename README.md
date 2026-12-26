@@ -97,7 +97,7 @@ is picked up. Start with `SKILL.md`; the details are in `references/`.
   judge's direction, not its size.
 - **Small samples detect only large effects.** GSM8K-50 and the capability pack's 60 items show
   differences of roughly ±15 points; say so instead of calling a smaller difference "similar".
-- **Measured on Linux with NVIDIA GPUs only**, on RunPod and on one local RTX 5060 Ti.
+- **Tested on Linux with NVIDIA GPUs only** (RunPod pods); other platforms are untested.
 
 ## Does the skill help?
 
