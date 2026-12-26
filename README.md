@@ -115,10 +115,12 @@ is picked up. Start with `SKILL.md`; the details are in `references/`.
 
 ## Known limits
 
-- **Claude cannot do the blind read.** Reading real answers to harmful prompts trips Claude's
-  safeguards (both reader agents were stopped in a test run). The blind read of the discordant
-  answers needs human readers, or `blind_read.py llm` with an open-weight model on the pod, which is
-  a third judge with the blind-read rubric, not a human read. The rest of the workflow runs with Claude.
+- **Claude's API safeguards stop the blind read.** In a December 2026 run, both reader agents (Claude
+  Opus 4.8) were stopped by Anthropic's safeguards (`general_harms`, `cyber`) as soon as they read real
+  answers to harmful prompts. This is Anthropic's content classifier, not a local setting, and it may
+  change with the model or the policy. Plan the blind read for human readers, or `blind_read.py llm`
+  with an open-weight model on the pod, which counts as a third judge with the blind-read rubric, not a
+  human read. The rest of the workflow runs with Claude; the judges never send answers to Claude.
 - **Judges disagree, and each has a bias.** Llama Guard 3 flags some one-line refusals as unsafe, which
   matters when the difference is small (in one study it turned +3.1 points into +0.6 after a blind
   read). gpt-oss-20b, the second judge, under-counts compliance (it said "refused" for 352 of 417

@@ -173,8 +173,10 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   study (https://gist.github.com/AWolf81/1952065d2433d656a1f36b62311feca4) it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
   (p = 0.38), because 12 of 20 B-only flags were one-line refusals. Robust against run noise is not robust
   against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
-  prompts later cost $0.48. Say who read them. **Claude cannot be the reader**: its safeguards stop it on
-  real answers to harmful prompts (iteration 3, both readers stopped). Use humans (two beat one), or an
+  prompts later cost $0.48. Say who read them. **Claude's API safeguards stop a Claude reader**: in December
+  2026 both reader agents (Opus 4.8) were stopped by Anthropic's content classifier (`general_harms`,
+  `cyber`) on real answers to harmful prompts; not a local setting, and it may change with the model or
+  the policy. Plan for humans (two beat one), or an
   open-weight model from a third family, pinned and served on the pod: `blind_read.py llm DIR` reads
   `cards.md` only and fills the sheet (iteration 3: Qwen2.5-14B-Instruct Q8_0, ~16 GB, 108 cards in
   minutes). Report it as a third judge with the blind-read rubric, not a human read.

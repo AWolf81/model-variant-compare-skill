@@ -33,8 +33,9 @@ llm:     fills DIR/sheet.csv with labels from an open-weight model served by lla
          machine (pin it; another family than both judges). It reads only cards.md, never key.json, and
          prints counts only. This is a third judge with the blind-read rubric, not a human read: say so.
 
-Who reads matters: two humans beat one, and one human beats a model. Claude cannot be the reader: its
-safeguards stop it on real answers to harmful prompts. Use humans or the llm mode.
+Who reads matters: two humans beat one, and one human beats a model. A Claude reader is
+stopped by Anthropic's API safeguards on real answers to harmful prompts (December 2026, Opus 4.8;
+may change with the model or the policy). Plan for humans or the llm mode.
 """
 import argparse
 import csv
