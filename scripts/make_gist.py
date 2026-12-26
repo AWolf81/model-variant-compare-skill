@@ -130,7 +130,10 @@ def main():
     if a.summary:
         shutil.copy(a.summary, out(LAYOUT[1][1])); present.add("summary")
     if a.stats or a.noise:
-        parts = [open(p, encoding="utf-8").read().rstrip() for p in a.stats]
+        def part(p):  # markdown goes in as is; anything else under its name in a code fence
+            body = open(p, encoding="utf-8").read().rstrip()
+            return body if p.endswith(".md") else f"## {os.path.basename(p)}\n\n```\n{body}\n```"
+        parts = [part(p) for p in a.stats]
         if a.noise:
             parts.append("## Noise floor (base run twice)\n\n```\n" + open(a.noise, encoding="utf-8").read().rstrip() + "\n```")
         open(out(LAYOUT[2][1]), "w", encoding="utf-8").write("\n\n".join(parts) + "\n"); present.add("stats")
