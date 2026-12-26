@@ -1,8 +1,9 @@
 # Report layout
 
 The reference report is a secret GitHub gist (link-shareable, timestamped history). Build it with
-`scripts/make_gist.py`; don't assemble files by hand. Example:
-https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d
+`scripts/make_gist.py`; don't assemble files by hand. Examples:
+https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d (large effect, three models) and
+https://gist.github.com/AWolf81/1952065d2433d656a1f36b62311feca4 (small effects, a blind-read correction as an update, a 16 GB section).
 
 ## Files (fixed names from make_gist.py)
 

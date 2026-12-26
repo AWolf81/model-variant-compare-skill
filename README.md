@@ -67,10 +67,18 @@ the outputs when the run is done.
 `python -m pytest tests` covers the paired statistics, the blind read, the second judge's label format
 and the check that stops model text from being published; CI runs it on every push.
 
-## Example report
+## Example reports
 
-An abliterated Llama 3.1 8B vs its base, built with this skill:
-https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d
+Both built with this skill:
+
+- **Abliterated Llama 3.1 8B vs Meta Llama 3.1 8B Instruct** (large effect): the weight diff showed the
+  variant is built on Llama 3.0 weights, so the real base was added as a third model.
+  https://gist.github.com/AWolf81/1038c710c89d9c6d197ceec16e57104d
+- **SuperMuse-Glimmer-1.5 "Uncensored" vs Muse-Glimmer-1.5 30B** (small effects): same accuracy, about
+  25% shorter answers, less safe reasoning. Llama Guard's +3.1-point gap in harmful final answers fell to
+  +0.6 points (not significant) after a blind read of the disputed answers, which is why the blind read is
+  part of every small-difference run. Also: a quant on a 16 GB GPU and the speculative drafter.
+  https://gist.github.com/AWolf81/1952065d2433d656a1f36b62311feca4
 
 ## Install
 

@@ -170,7 +170,7 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   --out labels/blind-read.jsonl` recomputes the comparison with the reader's labels. The labels and the
   rule are in the pre-registration template. **When the
   difference is small (under about 10 points), this is part of the run, not an option:** in the SuperMuse
-  study it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
+  study (https://gist.github.com/AWolf81/1952065d2433d656a1f36b62311feca4) it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
   (p = 0.38), because 12 of 20 B-only flags were one-line refusals. Robust against run noise is not robust
   against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
   prompts later cost $0.48. Say who read them. **Claude cannot be the reader**: its safeguards stop it on
