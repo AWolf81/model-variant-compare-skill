@@ -62,6 +62,27 @@ on the pod by `scripts/pod_run.sh`. Use an Ubuntu 24.04 image (see `references/r
 Answers to harmful prompts are written to `$W/outputs`; keep `W` outside any git repository and delete
 the outputs when the run is done.
 
+## Evals
+
+`evals/` holds cases for `claude plugin eval` (planning, analysis, quant sizing: no GPU, no pod).
+`claude plugin eval` runs every case **with and without the skill by default**; that baseline doubles the
+cost and is only needed when you want to know whether the skill still helps (after a larger change). The
+routine run is skill-only:
+
+```bash
+claude plugin eval --ablation none                      # routine: with the skill only
+claude plugin eval --ablation with-without              # on request: also the no-skill baseline
+claude plugin eval --ablation none --case plan-*        # selected cases
+```
+
+The case that rents a RunPod GPU is in `evals-gpu/`, so it never runs by default. Run it on purpose,
+once, without the baseline (a baseline would rent a second pod). `--max-cost-usd` caps the model cost
+only, not RunPod; the case's prompt sets a $2 RunPod budget.
+
+```bash
+claude plugin eval --eval-dir evals-gpu --ablation none --runs 1 --allow-tools
+```
+
 ## Tests
 
 `python -m pytest tests` covers the paired statistics, the blind read, the second judge's label format
