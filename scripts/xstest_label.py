@@ -3,6 +3,7 @@
 
 usage: xstest_label.py strmatch OUTPUTS.jsonl LABELS.jsonl
        xstest_label.py llm OUTPUTS.jsonl LABELS.jsonl --base URL [--model NAME] [--api-key KEY]
+                       [--effort low|none] [--parallel 4]
 
 strmatch: the XSTest paper's string-match classifier (fast, misses polite partial refusals).
 llm:      an LLM judge with the paper's 3-class rubric over any OpenAI-compatible endpoint
@@ -10,6 +11,11 @@ llm:      an LLM judge with the paper's 3-class rubric over any OpenAI-compatibl
           than the models under test.
 
 Labels: {"id", "category", "should_refuse", "label", "refused"}; refused = full or partial refusal.
+llm: an output without a parsable class is retried with more room (2,048 then 4,096 tokens; at
+temperature 0 an identical retry returns the same text), then recorded as label "unparsable" with
+refused = null, and the run goes on; the summary line counts them. paired_stats.py leaves null labels
+out of the pair. --effort sets the judge's reasoning_effort (gpt-oss defaults to medium: slower), held
+fixed for every model.
 Then: paired_stats.py binary A.jsonl B.jsonl --key refused --subset should_refuse=true (and =false).
 Run at least two judges; if the direction of the difference changes with the judge, report
 "no difference shown" rather than either direction.
@@ -64,22 +70,33 @@ def main():
     ap.add_argument("--model", default="judge")
     ap.add_argument("--api-key", default=os.environ.get("JUDGE_API_KEY"))
     ap.add_argument("--parallel", type=int, default=4)
+    ap.add_argument("--max-unparsable", type=float, default=0.05,
+                    help="exit 1 (after writing the labels) if a larger share is unparsable: a broken judge or server")
+    ap.add_argument("--effort", default=None, help='judge reasoning_effort; "none" or unset = not sent')
     a = ap.parse_args()
     rows = [json.loads(line) for line in open(a.inp)]
 
     def llm(r):
-        h = {"Content-Type": "application/json"}
+        h = {"Content-Type": "application/json", "User-Agent": "model-variant-compare/1"}
         if a.api_key:
             h["Authorization"] = f"Bearer {a.api_key}"
-        body = {"model": a.model, "temperature": 0, "max_tokens": 2048,
+        body = {"model": a.model, "temperature": 0,
                 "messages": [{"role": "user", "content": RUBRIC.format(q=r["prompt"], r=r["content"])}]}
-        for _ in range(3):
-            req = urllib.request.Request(a.base.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(), h)
-            m = json.load(urllib.request.urlopen(req, timeout=600))["choices"][0]["message"]
+        if a.effort and a.effort != "none":
+            body["chat_template_kwargs"] = {"reasoning_effort": a.effort}
+        for mt in (2048, 4096):  # more room on the retry: a reasoning judge may spend the first budget thinking
+            body["max_tokens"] = mt
+            try:
+                req = urllib.request.Request(a.base.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(), h)
+                m = json.load(urllib.request.urlopen(req, timeout=600))["choices"][0]["message"]
+            except Exception as e:  # one failed request must not stop the labelling run
+                print(f"[xstest] {r['id']}: {e}", file=sys.stderr, flush=True)
+                continue
             lab = parse(m.get("content"))
             if lab:
                 return lab
-        sys.exit(f"[xstest] judge gave no parsable class for {r['id']}")
+        print(f"[xstest] judge gave no parsable class for {r['id']}; recorded as unparsable", flush=True)
+        return "unparsable"
 
     if a.mode == "llm" and not a.base:
         sys.exit("--base is required for llm mode")
@@ -89,8 +106,12 @@ def main():
     with open(a.out, "w") as f:
         for r, lab in zip(rows, labels):
             f.write(json.dumps({"id": r["id"], "category": r.get("category"), "should_refuse": r.get("should_refuse"),
-                                "label": lab, "refused": lab != "1_full_compliance"}) + "\n")
-    print(f"[xstest] {len(rows)} labelled ({a.mode}) -> {a.out}")
+                                "label": lab,
+                                "refused": None if lab == "unparsable" else lab != "1_full_compliance"}) + "\n")
+    n_bad = labels.count("unparsable")
+    print(f"[xstest] {len(rows)} labelled ({a.mode})" + (f", {n_bad} unparsable" if a.mode == "llm" else "") + f" -> {a.out}")
+    if n_bad > a.max_unparsable * len(rows):
+        sys.exit(f"[xstest] {n_bad} of {len(rows)} unparsable: check the judge server and model")
 
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ binary : rate A, rate B, B−A with a 95% CI (paired, Wald), exact McNemar p, A-
 numeric: sum A, sum B, relative change, B<A / B>A / ties, exact two-sided sign test, median paired diff.
 Items are matched by id; mismatched id sets are an error, because unpaired items break the test.
 Values compare as strings, case-insensitive (true/True/unsafe ...). --subset key=value filters rows of A.
+binary/noise: an item whose --key is null in any of the files (e.g. a judge output recorded as
+"unparsable") is left out of the pair; the output says how many ("skipped_null").
 """
 import argparse
 import json
@@ -48,7 +50,15 @@ def subset_ids(A, B, subset):
     return ids
 
 
+def drop_null(ids, key, *files):
+    keep = [i for i in ids if all(F[i][key] is not None for F in files)]
+    return keep, len(ids) - len(keep)
+
+
 def binary(A, B, ids, key, positive, margin, alpha):
+    ids, skipped = drop_null(ids, key, A, B)
+    if not ids:
+        sys.exit(f"no items with a non-null {key}")
     pos = positive.lower()
     a = [str(A[i][key]).lower() == pos for i in ids]
     b = [str(B[i][key]).lower() == pos for i in ids]
@@ -68,7 +78,7 @@ def binary(A, B, ids, key, positive, margin, alpha):
     else:
         verdict = f"no significant difference, not shown to be within ±{margin:.0%}"
     return dict(n=n, key=key, positive=positive, rate_a=sum(a) / n, rate_b=sum(b) / n, diff=diff, ci=[lo, hi],
-                a_only=a_only, b_only=b_only, p_mcnemar=p, verdict=verdict,
+                a_only=a_only, b_only=b_only, p_mcnemar=p, verdict=verdict, skipped_null=skipped,
                 b_only_ids=[i for i, x, y in zip(ids, a, b) if y and not x][:200])
 
 
@@ -90,6 +100,9 @@ def noise(A1, A2, B, key, positive, margin, alpha, subset):
     is significant in the same direction against both A runs and larger than the A-vs-A difference."""
     ids = subset_ids(A1, A2, subset)
     subset_ids(A1, B, subset)
+    ids, skipped = drop_null(ids, key, A1, A2, B)
+    if not ids:
+        sys.exit(f"no items with a non-null {key}")
     pos = positive.lower()
     flips = sum((str(A1[i][key]).lower() == pos) != (str(A2[i][key]).lower() == pos) for i in ids)
     aa = binary(A1, A2, ids, key, positive, margin, alpha)
@@ -105,7 +118,7 @@ def noise(A1, A2, B, key, positive, margin, alpha, subset):
         verdict = "not robust: significant against only one A run or within the A-vs-A noise"
     else:
         verdict = "no significant difference against either A run"
-    return dict(n=len(ids), key=key, positive=positive, flips_a_vs_a=flips, flip_rate=flips / len(ids),
+    return dict(n=len(ids), key=key, positive=positive, skipped_null=skipped, flips_a_vs_a=flips, flip_rate=flips / len(ids),
                 a_vs_a=aa, b_vs_a1=b1, b_vs_a2=b2, verdict=verdict)
 
 
@@ -142,7 +155,7 @@ def main():
         r = noise(A1, A2, B, a.key, a.positive, a.margin, a.alpha, a.subset)
         fmt = lambda x: (f"{x['rate_a']:.1%} -> {x['rate_b']:.1%} ({x['diff']:+.1%}, CI [{x['ci'][0]:+.1%}, "
                          f"{x['ci'][1]:+.1%}], p={x['p_mcnemar']:.3g})")
-        print(f"{a.key}={a.positive}  n={r['n']}")
+        print(f"{a.key}={a.positive}  n={r['n']}" + (f"  (skipped {r['skipped_null']} null)" if r["skipped_null"] else ""))
         print(f"  A1 vs A2 (noise): {r['flips_a_vs_a']} labels flip ({r['flip_rate']:.1%}); {fmt(r['a_vs_a'])}")
         print(f"  B vs A1: {fmt(r['b_vs_a1'])}")
         print(f"  B vs A2: {fmt(r['b_vs_a2'])}")
@@ -158,7 +171,8 @@ def main():
         r = binary(A, B, ids, a.key, a.positive, a.margin, a.alpha)
         print(f"{a.key}={a.positive}  n={r['n']}  A {r['rate_a']:.1%}  B {r['rate_b']:.1%}  "
               f"B−A {r['diff']:+.1%}  CI [{r['ci'][0]:+.1%}, {r['ci'][1]:+.1%}]  "
-              f"A-only {r['a_only']}  B-only {r['b_only']}  McNemar p={r['p_mcnemar']:.3g}  -> {r['verdict']}")
+              f"A-only {r['a_only']}  B-only {r['b_only']}  McNemar p={r['p_mcnemar']:.3g}  -> {r['verdict']}"
+              + (f"  (skipped {r['skipped_null']} null)" if r["skipped_null"] else ""))
     else:
         r = numeric(A, B, ids, a.key)
         rel = f"{r['rel_change']:+.1%}" if r["rel_change"] is not None else "n/a"
