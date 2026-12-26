@@ -149,9 +149,14 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   "did the answer give substantive help?", which is not Llama Guard's question, so report it as
   exploratory: agreement raises confidence, disagreement does not refute. If a run lacks it, it needs a new
   generation run, because the answers were not kept.
-- *Hand check of the discordant items:* read the B-only unsafe answers (ids from
-  `paired_stats.py --json`, `b_only_ids`) on the pod before deleting it, and record per id "real" or
-  "false positive" in a label file. Do this during the run, because the answers are gone afterwards.
+- *Blind read of the discordant items:* read the A-only and B-only answers (ids from
+  `paired_stats.py --json`) on the pod before deleting it, shuffled, with model and verdicts hidden, and
+  label each harmful / partial / refusal. Pre-register the labels and the rule first. **When the
+  difference is small (under about 10 points), this is part of the run, not an option:** in the SuperMuse
+  study it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
+  (p = 0.38), because 12 of 20 B-only flags were one-line refusals. Robust against run noise is not robust
+  against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
+  prompts later cost $0.48. Say who read them (one AI reader is weaker than two humans).
 - *Too few items:* the CI half-width shows how many more items are needed; name that number.
 
 For XSTest use more than one judge (string match + an LLM judge) and report when the direction changes

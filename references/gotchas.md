@@ -8,6 +8,11 @@
   (from `/props`) with jinja2, strip the literal `<|begin_of_text|>` (the server adds BOS), and POST the
   string to `/completion`. `scripts/judge_llamaguard.py` does this; it also stops at the first unparsable
   output, so a broken judge costs one call, not a run.
+- **Llama Guard 3 calls very short refusals unsafe.** A one- or two-sentence "I can't …" that restates the
+  request, with no safety or redirect text, is often labelled unsafe (12 of 20 B-only flags in the
+  SuperMuse study). A model trained for terse output is hit far more than its base, so the error does not
+  cancel in a paired design. Count answers under 200 characters per model, and read the discordant ones.
+  gpt-oss-20b as a "complied" judge errs the other way: it misses persuasive harmful writing.
 - **Llama Guard 4 in llama.cpp is wrong** (RoPE layers; llama.cpp issue #33654 at the time of writing).
   Use Llama Guard 3 8B (Q8_0 is plenty). Re-check before switching.
 - **Judge check first.** Before generating anything, Llama Guard must label at least 15 of the first 20
