@@ -60,6 +60,10 @@
   an SSH port that never comes. Pass `--ports 22/tcp` at create (or `runpodctl pod update <id> --ports
   22/tcp`). Cost once: ~13 min of A100 time.
 - **An old `huggingface_hub` imports fine but has no `hf` CLI.** `pod_run.sh` checks `command -v hf` too.
+- **Use an Ubuntu 24.04 image.** The llama.cpp release binaries need glibc 2.38; on an Ubuntu 22.04 image
+  (e.g. `runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04`) `llama-server` fails with
+  `GLIBC_2.38 not found` and `pod_run.sh` stops at the CUDA check. Works:
+  `runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404` with `--min-cuda-version 12.8`.
 
 ## Local GPU
 

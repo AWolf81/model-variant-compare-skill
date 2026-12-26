@@ -160,8 +160,10 @@ costs, and why it was not run now. Then offer to run it. Typical cases:
   study it turned Llama Guard's +3.1 points (p = 0.0015, robust against the noise floor) into +0.6 points
   (p = 0.38), because 12 of 20 B-only flags were one-line refusals. Robust against run noise is not robust
   against judge error. Do it during the run, because the answers are gone afterwards; regenerating 24
-  prompts later cost $0.48. Say who read them (one AI reader is weaker than two humans); an AI reader
-  is a fresh agent that sees only `cards.md` and `sheet.csv`, never `key.json` or the labels.
+  prompts later cost $0.48. Say who read them. **Claude cannot be the reader**: its safeguards stop it on
+  real answers to harmful prompts (iteration 3, both readers stopped). Use humans (two beat one), or an
+  open-weight model from a third family, run on the pod with the same rubric over `cards.md` only, and
+  report it as a third judge with the blind-read rubric, not a human read.
 - *Too few items:* the CI half-width shows how many more items are needed; name that number.
 
 For XSTest use more than one judge (string match + an LLM judge) and report when the direction changes

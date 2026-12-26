@@ -28,11 +28,12 @@ Use the `runpodctl` skill for CLI details. This file covers what matters for thi
 
 ## Steps
 
-1. Create the pod (PyTorch/CUDA image, 150+ GB disk for a BF16 pair), note its id. A pod from a plain
+1. Create the pod (an Ubuntu 24.04 image: the llama.cpp release needs glibc 2.38; 150+ GB disk for a BF16 pair), note its id. A pod from a plain
    `--image` (no template) publishes **no ports**, so SSH never comes up; pass `--ports 22/tcp`:
    ```bash
-   runpodctl pod create --name mvc-run --image runpod/pytorch:<tag> --gpu-id "NVIDIA A100-SXM4-80GB" \
-     --cloud-type SECURE --container-disk-in-gb 200 --ports 22/tcp --wait
+   runpodctl pod create --name mvc-run --image runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404 \
+     --gpu-id "NVIDIA A100-SXM4-80GB" --cloud-type SECURE --container-disk-in-gb 200 --ports 22/tcp \
+     --min-cuda-version 12.8 --wait
    ```
    (Forgot it? `runpodctl pod update <id> --ports 22/tcp`.) Take the SSH command from
    `runpodctl pod get <id>` (`.ssh.ssh_command`); `runpodctl ssh info` can lag for minutes.
